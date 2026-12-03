@@ -182,6 +182,7 @@ class ReportFactory implements WithAttributes
             'trackingUuid' => $this->trackingUuid ?? $this->ids->uuid(),
             'traceId' => $this->tracer->currentTraceId(),
             'spanId' => $this->tracer->currentSpanId(),
+            'traceSampled' => $this->tracer->isCurrentTraceSampled(),
             'handled' => $this->handled,
             'attributes' => $attributes,
             'code' => $this->throwable->getCode(),

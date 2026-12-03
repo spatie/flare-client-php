@@ -8,6 +8,7 @@ applicationPath: null
 trackingUuid: fake-uuid
 traceId: fake-trace-id
 spanId: fake-span-id
+traceSampled: false
 handled: null
 attributes:
     service.name: 'PHP application'
