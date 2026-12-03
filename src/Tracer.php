@@ -235,6 +235,10 @@ class Tracer
             return false;
         }
 
+        if ($this->sampler instanceof DeferrableSampler && $this->sampler->isDeferred()) {
+            return false;
+        }
+
         return $this->sampling || $this->paused;
     }
 

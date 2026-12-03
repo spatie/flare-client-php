@@ -1,7 +1,10 @@
 <?php
 
+use Spatie\FlareClient\EntryPoint\EntryPoint;
+use Spatie\FlareClient\Enums\EntryPointType;
 use Spatie\FlareClient\Enums\SpanEventType;
 use Spatie\FlareClient\FlareConfig;
+use Spatie\FlareClient\Sampling\SamplingRule;
 use Spatie\FlareClient\Tests\Concerns\MatchesReportSnapshots;
 use Spatie\FlareClient\Tests\Shared\FakeApi;
 use Spatie\FlareClient\Tests\Shared\FakeIds;
@@ -71,15 +74,34 @@ it('marks a report within a not sampled trace as not sampled', function () {
     expect($report['traceSampled'])->toBeFalse();
 });
 
-it('marks a report within a paused trace as sampled since the trace is still sent', function () {
+it('marks a report within a sampled trace as sampled, also when sampling is paused', function () {
     $flare = setupFlare(alwaysSampleTraces: true);
 
     $flare->tracer->startTrace();
+
+    expect($flare->report(new Exception('this is an exception'))->toArray()['traceSampled'])->toBeTrue();
+
     $flare->tracer->pauseSampling();
+
+    expect($flare->report(new Exception('this is an exception'))->toArray()['traceSampled'])->toBeTrue();
+});
+
+it('marks a report as not sampled while the sampling decision is deferred', function () {
+    $flare = setupFlare(
+        fn (FlareConfig $config) => $config->sampleTracesDynamic(
+            baseRate: 0,
+            rules: [SamplingRule::forRoute('/admin/*', 1.0)],
+        ),
+        entryPoint: new EntryPoint(EntryPointType::Web, 'https://example.com/admin/users'),
+    );
+
+    $flare->tracer->startTrace();
+
+    expect($flare->tracer->isSampling())->toBeTrue();
 
     $report = $flare->report(new Exception('this is an exception'))->toArray();
 
-    expect($report['traceSampled'])->toBeTrue();
+    expect($report['traceSampled'])->toBeFalse();
 });
 
 it('can create a report with error exception and will cleanup the stack trace', function () {
