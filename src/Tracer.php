@@ -229,6 +229,15 @@ class Tracer
         return $this->paused;
     }
 
+    public function isCurrentTraceSampled(): bool
+    {
+        if ($this->currentTraceId === null) {
+            return false;
+        }
+
+        return $this->sampling || $this->paused;
+    }
+
     public function currentTraceId(): ?string
     {
         return $this->currentTraceId;

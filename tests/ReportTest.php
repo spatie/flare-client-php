@@ -60,6 +60,28 @@ it('attaches the current trace and span id to a report', function () {
     expect($report['spanId'])->toBe($flare->tracer->currentSpanId());
 });
 
+it('marks a report within a not sampled trace as not sampled', function () {
+    $flare = setupFlare(fn (FlareConfig $config) => $config->neverSampleTraces());
+
+    $flare->tracer->startTrace();
+
+    $report = $flare->report(new Exception('this is an exception'))->toArray();
+
+    expect($report['traceId'])->not->toBeNull();
+    expect($report['traceSampled'])->toBeFalse();
+});
+
+it('marks a report within a paused trace as sampled since the trace is still sent', function () {
+    $flare = setupFlare(alwaysSampleTraces: true);
+
+    $flare->tracer->startTrace();
+    $flare->tracer->pauseSampling();
+
+    $report = $flare->report(new Exception('this is an exception'))->toArray();
+
+    expect($report['traceSampled'])->toBeTrue();
+});
+
 it('can create a report with error exception and will cleanup the stack trace', function () {
     $flare = setupFlare();
 
