@@ -13,6 +13,24 @@ it('can trim long strings in payload', function () {
     }
 });
 
+it('does not cut a multibyte character in half when trimming a string', function () {
+    // 1023 bytes of ASCII and then "é" (2 bytes), so the 1024 byte threshold falls inside "é".
+    $message = str_repeat('A', 1023).'é'.str_repeat('A', 100);
+
+    $payload = ['data' => ['messages' => []]];
+
+    while (strlen(json_encode($payload)) < ReportTrimmer::getMaxPayloadSize()) {
+        $payload['data']['messages'][] = $message;
+    }
+
+    $strategy = new TrimStringsStrategy(new ReportTrimmer());
+
+    $trimmedPayload = $strategy->execute($payload);
+
+    expect($trimmedPayload['data']['messages'][0])->toBe(str_repeat('A', 1023));
+    expect(json_encode($trimmedPayload))->not->toBeFalse();
+});
+
 it('does not trim short payloads', function () {
     $payload = [
         'data' => [
