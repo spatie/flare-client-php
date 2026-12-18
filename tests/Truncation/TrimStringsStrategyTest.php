@@ -14,7 +14,6 @@ it('can trim long strings in payload', function () {
 });
 
 it('does not cut a multibyte character in half when trimming a string', function () {
-    // 1023 bytes of ASCII and then "é" (2 bytes), so the 1024 byte threshold falls inside "é".
     $message = str_repeat('A', 1023).'é'.str_repeat('A', 100);
 
     $payload = ['data' => ['messages' => []]];

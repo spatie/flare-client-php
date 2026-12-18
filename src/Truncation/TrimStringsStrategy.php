@@ -40,23 +40,26 @@ class TrimStringsStrategy extends AbstractTruncationStrategy
     {
         array_walk_recursive($payload, function (&$value) use ($threshold) {
             if (is_string($value) && strlen($value) > $threshold) {
-                $value = $this->cutString($value, $threshold);
+                $value = $this->cutWithoutSplittingCharacters($value, $threshold);
             }
         });
 
         return $payload;
     }
 
-    protected function cutString(string $value, int $length): string
+    protected function cutWithoutSplittingCharacters(string $value, int $length): string
     {
-        // Cut before a UTF-8 character that does not fit, instead of through it:
-        // half a character makes the payload invalid UTF-8, which json_encode() rejects.
-        $stopAt = max($length - 3, 0);
+        $minimumLength = max($length - 3, 0);
 
-        while ($length > $stopAt && (ord($value[$length]) & 0xC0) === 0x80) {
+        while ($length > $minimumLength && $this->isUtf8ContinuationByte($value[$length])) {
             $length--;
         }
 
         return substr($value, 0, $length);
+    }
+
+    protected function isUtf8ContinuationByte(string $byte): bool
+    {
+        return (ord($byte) & 0xC0) === 0x80;
     }
 }
