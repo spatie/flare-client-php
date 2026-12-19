@@ -38,7 +38,7 @@ class Lifecycle
         protected Memory $memory,
         protected Logger $logger,
         protected Tracer $tracer,
-        protected Recorders $recorders,
+        public readonly Recorders $recorders,
         protected SentReports $sentReports,
         protected Resource $resource,
         protected EntryPointResolver $entryPointResolver,
