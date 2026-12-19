@@ -120,6 +120,19 @@ it('merges context added after the job failed into the context of the job', func
     FakeApi::lastReport()->expectAttribute('context.custom', ['order_id' => 123, 'step' => 'handle exception']);
 });
 
+it('replaces a value of the job with the one added after the job failed', function (array $handlerValue) {
+    $flare = setupFlare(fn (FlareConfig $config) => $config->collectJobs()->collectContext(), alwaysSampleTraces: true, isUsingSubtasks: true);
+
+    $flare->job()->recordStartFromJob('App\\Jobs\\Send', 'App\\Jobs\\SendJob');
+    $flare->context(['order_id' => 123, 'pending_ids' => ['first', 'second']]);
+    $flare->job()->recordFailed(new Exception('Job failed'));
+
+    $flare->context('pending_ids', $handlerValue);
+    $flare->report(new Exception('Job failed'));
+
+    FakeApi::lastReport()->expectAttribute('context.custom', ['order_id' => 123, 'pending_ids' => $handlerValue]);
+})->with(['cleared' => [[]], 'replaced' => [['replacement']]]);
+
 it('does not add what was recorded during a failed job to later reports', function () {
     $flare = setupFlare(fn (FlareConfig $config) => $config->collectJobs()->collectQueries()->collectContext(), alwaysSampleTraces: true, isUsingSubtasks: true);
 

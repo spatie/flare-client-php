@@ -50,8 +50,8 @@ class AddJobInformation implements FlareMiddleware
         }
 
         foreach (static::$context as $group => $context) {
-            // Context added since the job failed is already on the report and wins.
-            $report->addAttribute($group, array_replace_recursive($context, $report->attributes[$group] ?? []));
+            // Context added since the job failed is already on the report and replaces the value of the job for the same key.
+            $report->addAttribute($group, array_replace($context, $report->attributes[$group] ?? []));
         }
 
         static::$context = [];
