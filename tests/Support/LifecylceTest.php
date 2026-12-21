@@ -464,3 +464,35 @@ it('resets trace state after an unsampled subtask so the next subtask can sample
 
     $flare->lifecycle->endSubtask();
 });
+
+it('can keep the recorders after a subtask ends until the next subtask starts', function () {
+    $flare = setupFlare(fn (FlareConfig $config) => $config->collectContext(), isUsingSubtasks: true);
+
+    $flare->lifecycle->startSubtask();
+    $flare->context('order_id', 123);
+    $flare->lifecycle->endSubtask();
+
+    $flare->report(new Exception('After a subtask'));
+
+    FakeApi::lastReport()->expectMissingAttribute('context.custom');
+
+    $flare->lifecycle->startSubtask();
+    $flare->context('order_id', 123);
+    $flare->lifecycle->endSubtask(keepRecordersUntilNextSubtask: true);
+
+    $flare->report(new Exception('After a subtask that keeps the recorders'));
+
+    FakeApi::lastReport()->expectAttribute('context.custom', ['order_id' => 123]);
+
+    $flare->lifecycle->startSubtask();
+    $flare->report(new Exception('In the next subtask'));
+
+    FakeApi::lastReport()->expectMissingAttribute('context.custom');
+
+    $flare->lifecycle->endSubtask();
+    $flare->context('tenant', 'spatie');
+    $flare->lifecycle->startSubtask();
+    $flare->report(new Exception('With context recorded before the subtask'));
+
+    FakeApi::lastReport()->expectAttribute('context.custom', ['tenant' => 'spatie']);
+});

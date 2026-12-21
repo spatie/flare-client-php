@@ -23,11 +23,13 @@ class AddJobInformation implements FlareMiddleware
             static::$entryPoint = null;
         }
 
-        if ($latestJob = static::$latestJob) {
-            $report->span($latestJob);
+        $latestJob = static::$latestJob;
 
-            static::$latestJob = null;
+        if ($latestJob && ! in_array($latestJob, $report->events, true)) {
+            $report->span($latestJob);
         }
+
+        static::$latestJob = null;
 
         if (static::$usedTrackingUuid) {
             $report->trackingUuid(static::$usedTrackingUuid);

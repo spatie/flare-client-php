@@ -63,6 +63,29 @@ it('switches the entry point, attaches the failed job span, and propagates the t
     expect(AddJobInformation::$latestJob)->toBeNull();
 });
 
+it('can keep what was recorded during a failed job for its report', function () {
+    $flare = setupFlare(
+        fn (FlareConfig $config) => $config->collectJobs()->collectQueries()->collectGlows()->collectContext(),
+        alwaysSampleTraces: true,
+        isUsingSubtasks: true,
+    );
+
+    $flare->job()->recordStartFromJob('App\\Jobs\\Send', 'App\\Jobs\\SendJob');
+    $flare->context(['order_id' => 123, 'step' => 'charge']);
+    $flare->query()->record('select * from orders', duration: 100);
+    $flare->glow()->record('Fetched the order');
+    $flare->job()->recordFailed(new Exception('Job failed'), keepRecordersUntilNextSubtask: true);
+
+    $flare->context('step', 'handle exception');
+    $flare->report(new Exception('Job failed'));
+
+    FakeApi::lastReport()
+        ->expectAttribute('context.custom', ['order_id' => 123, 'step' => 'handle exception'])
+        ->expectEventCount(1, SpanType::Query)
+        ->expectEventCount(1, SpanEventType::Glow)
+        ->expectEventCount(1, SpanType::Job);
+});
+
 it('is a no-op when no job has run before the report', function () {
     $flare = setupFlare(fn (FlareConfig $config) => $config->collectJobs());
 

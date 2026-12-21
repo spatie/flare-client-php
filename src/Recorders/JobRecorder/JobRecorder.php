@@ -133,6 +133,7 @@ class JobRecorder extends SpansRecorder
     public function recordFailed(
         Throwable $exception,
         array $attributes = [],
+        bool $keepRecordersUntilNextSubtask = false,
     ): ?Span {
         $throwableClass = $exception::class;
 
@@ -163,7 +164,7 @@ class JobRecorder extends SpansRecorder
         }
 
         if ($this->lifecycle->usesSubtasks) {
-            $this->lifecycle->endSubtask();
+            $this->lifecycle->endSubtask(keepRecordersUntilNextSubtask: $keepRecordersUntilNextSubtask);
         }
 
         return $span;
