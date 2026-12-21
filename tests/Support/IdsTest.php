@@ -129,6 +129,7 @@ it('returns null when parsing a traceparent with invalid ids or flags', function
     'all zero trace id' => '00-00000000000000000000000000000000-1234567890abcdef-01',
     'all zero parent id' => '00-abcd1234567890abcdef1234567890ab-0000000000000000-01',
     'non hex flags' => '00-abcd1234567890abcdef1234567890ab-1234567890abcdef-zz',
+    'trailing newline' => "00-abcd1234567890abcdef1234567890ab-1234567890abcdef-01\n",
 ]);
 
 it('reads only the lowest bit of the flags as the sampled flag', function () {

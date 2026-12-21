@@ -46,7 +46,7 @@ class Ids
     public function parseTraceparent(
         string $traceParent
     ): ?array {
-        if (preg_match('/^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/', $traceParent, $matches) !== 1) {
+        if (preg_match('/^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/D', $traceParent, $matches) !== 1) {
             return null;
         }
 
