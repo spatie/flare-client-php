@@ -176,18 +176,12 @@ class SymfonyRequestAttributesProvider implements RequestAttributesProvider
 
     protected function getHeaders(): array
     {
-        $headers = $this->request->headers->all();
+        $attributes = [];
 
-        foreach ($headers as $name => $value) {
-            $headers[$name] = implode(', ', $value);
-
-            if (empty($headers[$name])) {
-                unset($headers[$name]);
-            }
+        foreach ($this->redactor->censorHeaders($this->request->headers->all()) as $name => $values) {
+            $attributes["http.request.header.{$name}"] = $values;
         }
 
-        return [
-            'http.request.headers' => $this->redactor->censorHeaders($headers),
-        ];
+        return $attributes;
     }
 }

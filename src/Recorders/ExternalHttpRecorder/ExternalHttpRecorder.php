@@ -40,20 +40,26 @@ class ExternalHttpRecorder extends SpansRecorder
             name: fn () => is_array($parsedUrl) && array_key_exists('host', $parsedUrl)
                 ? "Http Request - {$parsedUrl['host']}"
                 : 'Http Request',
-            attributes: fn () => [
-                'flare.span_type' => SpanType::HttpRequest,
-                'url.full' => $url,
-                'http.request.method' => $method,
-                'server.address' => $parsedUrl['host'] ?? null,
-                'server.port' => $parsedUrl['port'] ?? null,
-                'url.scheme' => $parsedUrl['scheme'] ?? null,
-                'url.path' => $parsedUrl['path'] ?? null,
-                'url.query' => $parsedUrl['query'] ?? null,
-                'url.fragment' => $parsedUrl['fragment'] ?? null,
-                'http.request.body.size' => $bodySize,
-                'http.request.headers' => $this->redactor->censorHeaders($headers),
-                ...$attributes,
-            ],
+            attributes: function () use ($url, $method, $parsedUrl, $bodySize, $headers, $attributes) {
+                $spanAttributes = [
+                    'flare.span_type' => SpanType::HttpRequest,
+                    'url.full' => $url,
+                    'http.request.method' => $method,
+                    'server.address' => $parsedUrl['host'] ?? null,
+                    'server.port' => $parsedUrl['port'] ?? null,
+                    'url.scheme' => $parsedUrl['scheme'] ?? null,
+                    'url.path' => $parsedUrl['path'] ?? null,
+                    'url.query' => $parsedUrl['query'] ?? null,
+                    'url.fragment' => $parsedUrl['fragment'] ?? null,
+                    'http.request.body.size' => $bodySize,
+                ];
+
+                foreach ($this->redactor->censorHeaders($headers) as $name => $values) {
+                    $spanAttributes['http.request.header.'.strtolower($name)] = (array) $values;
+                }
+
+                return [...$spanAttributes, ...$attributes];
+            },
         );
     }
 
@@ -68,8 +74,11 @@ class ExternalHttpRecorder extends SpansRecorder
         $attributes = [
             'http.response.status_code' => $responseCode,
             'http.response.body.size' => $responseBodySize,
-            'http.response.headers' => $this->redactor->censorHeaders($responseHeaders),
         ];
+
+        foreach ($this->redactor->censorHeaders($responseHeaders) as $name => $values) {
+            $attributes['http.response.header.'.strtolower($name)] = (array) $values;
+        }
 
         if ($errorType !== null) {
             $attributes['error.type'] = $errorType;

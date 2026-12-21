@@ -7,7 +7,7 @@ use Spatie\FlareClient\Support\Redactor;
 
 class PhpResponseAttributesProvider implements ResponseAttributesProvider
 {
-    /** @param array<string, string>|null $headers */
+    /** @param array<string, string|array<int, string>>|null $headers */
     public function __construct(
         protected Redactor $redactor,
         protected ?int $statusCode = null,
@@ -30,8 +30,8 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
             $payload['http.response.body.size'] = $this->bodySize;
         }
 
-        if (! empty($this->headers)) {
-            $payload['http.response.headers'] = $this->redactor->censorHeaders($this->headers);
+        foreach ($this->redactor->censorHeaders($this->headers ?? []) as $name => $values) {
+            $payload['http.response.header.'.strtolower($name)] = (array) $values;
         }
 
         return $payload;
@@ -49,7 +49,7 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
         return is_int($statusCode) ? $statusCode : null;
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, array<int, string>> */
     protected function resolveHeaders(): array
     {
         $headers = [];
@@ -59,7 +59,7 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
             $name = trim($parts[0]);
             $value = trim($parts[1] ?? '');
 
-            $headers[$name] = isset($headers[$name]) ? "{$headers[$name]}, {$value}" : $value;
+            $headers[strtolower($name)][] = $value;
         }
 
         return $headers;

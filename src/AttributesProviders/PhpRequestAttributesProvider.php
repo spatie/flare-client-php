@@ -42,14 +42,11 @@ class PhpRequestAttributesProvider implements RequestAttributesProvider
             $payload['client.address'] = $clientIp;
         }
 
-        if (! empty($this->headers)) {
-            $payload['http.request.headers'] = $this->redactor->censorHeaders($this->headers);
+        foreach ($this->redactor->censorHeaders($this->headers ?? []) as $name => $value) {
+            $payload['http.request.header.'.strtolower($name)] = [$value];
         }
 
-        return array_filter(
-            $payload,
-            fn ($value) => $value !== null,
-        );
+        return array_filter($payload, fn ($value) => $value !== null);
     }
 
     public function url(): string

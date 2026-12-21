@@ -2,6 +2,29 @@
 
 There are some breaking changes you should be aware of. We've categorized them so you can prioritize. This guide covers the most common cases. Edge cases may not be covered, and PRs to improve it are welcome.
 
+## From v3.6 to v3.7
+
+Span and span event attributes now use the current OpenTelemetry semantic convention names. If you read or change these attributes yourself (in a custom recorder, a span callback or a test), update the keys:
+
+| Before | After |
+| --- | --- |
+| `db.system` | `db.system.name` |
+| `db.name` | `db.namespace` |
+| `db.statement` | `db.query.text` |
+| `code.filepath` | `code.file.path` |
+| `code.lineno` | `code.line.number` |
+| `code.function` | `code.function.name` |
+
+HTTP headers on spans and error reports are no longer grouped in `http.request.headers` and `http.response.headers`. Every header is now its own attribute, with a lowercased name and a list of values:
+
+```php
+// Before
+'http.request.headers' => ['Accept' => 'application/json, text/html'],
+
+// After
+'http.request.header.accept' => ['application/json', 'text/html'],
+```
+
 ## From v3.0 to v3.1
 
 `Tracer::currentTraceId()`, `currentSpanId()`, and `traceParent()` now return `?string`, with `null` when no trace is active. Recorders skip silently without an active trace instead of recording orphan spans.
