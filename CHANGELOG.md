@@ -2,6 +2,116 @@
 
 All notable changes to `flare-client-php` will be documented in this file
 
+## 3.7.0 - 2026-12-21
+
+Span attributes renamed to the current OpenTelemetry names, stricter `traceparent` handling, censoring in the request url, and fixes for failed jobs, string trimming, context lists and work after the root span.
+
+### Update span attribute names (#116)
+
+Span and span event attributes now use the current OpenTelemetry semantic convention names:
+
+| Before | After |
+| --- | --- |
+| `db.system` | `db.system.name` |
+| `db.name` | `db.namespace` |
+| `db.statement` | `db.query.text` |
+| `code.filepath` | `code.file.path` |
+| `code.lineno` | `code.line.number` |
+| `code.function` | `code.function.name` |
+
+HTTP headers are no longer grouped in `http.request.headers` and `http.response.headers`. Every header is now its own attribute, with a lowercased name and a list of values:
+
+```php
+// Before
+'http.request.headers' => ['Accept' => 'application/json, text/html'],
+
+// After
+'http.request.header.accept' => ['application/json', 'text/html'],
+```
+Flare reads both the old and the new names, so nothing changes in the app. Only code that reads these keys itself (a custom recorder, a span callback or a test) needs an update. The upgrade guide has the details.
+
+Thanks @rubenvanassche.
+
+### Validate incoming `traceparent` headers and make trusting their sampling flag configurable (#126)
+
+A `traceparent` header was accepted as soon as it had four parts and version `00`, so a crawler sending a malformed header could start traces with its own ids. Its `01` flag also forced the request to be sampled, which let any outside caller make an app trace every request. The header is now only accepted when it matches the W3C format. An invalid header is treated as no header, and the sampled flag is read from the lowest bit only.
+
+A new option decides whether the sampler follows the upstream sampling decision:
+
+```php
+$config->trustUpstreamSampling(false);
+```
+The default is `true`, which keeps the current behaviour. With `false`, the local sampler decides, while a valid header still links the trace to its caller. Queued jobs always follow the decision of the request that dispatched them.
+
+Thanks @rubenvanassche.
+
+### Censor body fields in the query string of the request url (#123)
+
+Query parameters were censored in `http.request.body.contents` with the `censorBodyFields()` rules, but `url.query` and `url.full` still sent them as is. A `?token=secret` in a password reset link reached Flare even though `token` was censored. Both url attributes now carry the censored values. A url without censored parameters is sent unchanged.
+
+Thanks @codemaster844.
+
+### Keep the context and recorded events of a failed job for its report (#121)
+
+When a queued job threw, the worker ended the job's subtask before Laravel reported the exception. That reset every recorder, so the report had the job but lost the context, queries, glows and other events recorded while it ran (spatie/laravel-flare#80). These are now carried over to the report of that failure, the same way the job span already was. Context added after the failure, for example in the exception handler, wins over the same key from the job.
+
+`Lifecycle::$recorders` is now public and readonly.
+
+Thanks @skybleak333.
+
+### Don't cut a UTF-8 character in half when trimming a report's strings (#122)
+
+When a report was over the size limit, long strings were cut at a fixed byte length. A cut inside a multibyte character (Cyrillic, CJK, accented letters, emoji) made the payload invalid UTF-8, so `json_encode()` failed and the report was lost. The trimmer now cuts before the character instead.
+
+Thanks @codemaster844.
+
+### Link work after the root span ended to the root span (#125)
+
+Spans, error reports and logs created after the root span ended (after response work in Octane or queue workers) got `-` as their parent span id, and `traceParent()` returned an invalid header, so a job queued at that point lost its trace. They now link to the root span.
+
+Thanks @rubenvanassche.
+
+### Keep definition order for positional Symfony input arguments (#124)
+
+Command arguments were reported in a different order depending on the Symfony Console version. Before 8.2, a command started with `Artisan::call()` listed the command name after the other arguments. Positional values are now bound to their argument first, so every Symfony version reports the definition order.
+
+Thanks @rubenvanassche.
+
+### Replace lists in the array form of context instead of merging them by index (#127)
+
+Calling `context()` twice with an array that held a list under the same key merged the lists by index, and an empty list kept the old values:
+
+```php
+$flare->context(['pending_ids' => ['first', 'second']]);
+$flare->context(['pending_ids' => ['replacement']]);
+
+// Before: ['replacement', 'second']
+// After: ['replacement']
+```
+Lists, empty arrays and scalars now replace the existing value. Nested associative arrays still merge.
+
+Thanks @rubenvanassche.
+
+### Send whether the trace of a report is sampled (#120)
+
+A trace id exists for every request, even when the trace is not sampled and never sent, so Flare showed a "View trace" link to traces that did not exist. Error reports now include a `traceSampled` flag, and Flare only shows the link when the trace was sent.
+
+Thanks @rubenvanassche.
+
+### What's Changed
+
+* Update span attribute names by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/116
+* Send whether the trace of a report is sampled by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/120
+* Keep the context and recorded events of a failed job for its report by @skybleak333 in https://github.com/spatie/flare-client-php/pull/121
+* Don't cut a UTF-8 character in half when trimming a report's strings by @codemaster844 in https://github.com/spatie/flare-client-php/pull/122
+* Censor body fields in the query string of the request url by @codemaster844 in https://github.com/spatie/flare-client-php/pull/123
+* Keep definition order for positional Symfony input arguments by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/124
+* Link work after the root span ended to the root span by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/125
+* Validate incoming traceparent headers and make trusting their sampling flag configurable by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/126
+* Replace lists in the array form of context instead of merging them by index by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/127
+
+**Full Changelog**: https://github.com/spatie/flare-client-php/compare/3.6.1...3.7.0
+
 ## 3.6.1 - 2026-11-13
 
 ### What's Changed
@@ -538,7 +648,7 @@ A complete rewrite of the package:
 
 ### What's Changed
 
-- [1.x] Tests against PHP 8.3 and adds Symfony 7 support by @nunomaduro in https://github.com/spatie/flare-client-php/pull/19
+- \[1.x\] Tests against PHP 8.3 and adds Symfony 7 support by @nunomaduro in https://github.com/spatie/flare-client-php/pull/19
 
 ### New Contributors
 
