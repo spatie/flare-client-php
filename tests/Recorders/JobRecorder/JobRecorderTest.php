@@ -255,6 +255,20 @@ it('starts a subtask trace from a traceparent in subtask mode', function () {
     expect($span->traceId)->toBe('1234567890abcdef1234567890abcdef');
 });
 
+it('follows the upstream sampling of a job even when configured not to trust it', function () {
+    $traceparent = '00-1234567890abcdef1234567890abcdef-fedcba9876543210-01';
+
+    $flare = setupFlare(
+        fn (FlareConfig $config) => $config->collectJobs()->sampleRate(0)->trustUpstreamSampling(false),
+        isUsingSubtasks: true,
+    );
+
+    $span = $flare->job()->recordStartFromJob('App\\Jobs\\Send', 'App\\Jobs\\Send', traceparent: $traceparent);
+
+    expect($span)->not()->toBeNull();
+    expect($span->traceId)->toBe('1234567890abcdef1234567890abcdef');
+});
+
 it('unsamples the subtask trace when an ignored job is started in subtask mode', function () {
     $traceparent = '00-1234567890abcdef1234567890abcdef-fedcba9876543210-01';
 
