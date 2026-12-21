@@ -38,7 +38,7 @@ class Lifecycle
         protected Memory $memory,
         protected Logger $logger,
         protected Tracer $tracer,
-        public readonly Recorders $recorders,
+        protected Recorders $recorders,
         protected SentReports $sentReports,
         protected Resource $resource,
         protected EntryPointResolver $entryPointResolver,
@@ -240,10 +240,12 @@ class Lifecycle
 
         $this->stage = LifecycleStage::Subtask;
 
+        $this->recorders->reset();
+
         $this->tracer->startTrace(traceParent: $traceparent);
     }
 
-    public function endSubtask(): void
+    public function endSubtask(bool $keepRecorders = false): void
     {
         if ($this->usesSubtasks === false || $this->stage === LifecycleStage::Idle) {
             return;
@@ -261,7 +263,7 @@ class Lifecycle
 
         $this->entryPointResolver->clear();
 
-        $this->flush();
+        $this->flush(keepRecorders: $keepRecorders);
         $this->memory->resetPeakMemoryUsage();
     }
 
@@ -383,14 +385,17 @@ class Lifecycle
         $this->flush();
     }
 
-    public function flush(): void
+    public function flush(bool $keepRecorders = false): void
     {
         $this->logger->flush();
         $this->api->sendQueue();
 
         $this->entryPointResolver->clear();
         $this->sentReports->clear();
-        $this->recorders->reset();
+
+        if (! $keepRecorders) {
+            $this->recorders->reset();
+        }
 
         SpansRecorder::resetPauseState();
 

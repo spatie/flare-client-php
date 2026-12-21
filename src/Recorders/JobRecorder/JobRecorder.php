@@ -121,7 +121,7 @@ class JobRecorder extends SpansRecorder
         );
 
         if ($this->lifecycle->usesSubtasks) {
-            $this->lifecycle->endSubtask();
+            $this->lifecycle->endSubtask(keepRecorders: true);
         }
 
         return $span;
@@ -160,10 +160,7 @@ class JobRecorder extends SpansRecorder
         }
 
         if ($this->lifecycle->usesSubtasks) {
-            // The exception is reported after the subtask ended, which resets the recorders.
-            AddJobInformation::keepRecorded($this->lifecycle->recorders);
-
-            $this->lifecycle->endSubtask();
+            $this->lifecycle->endSubtask(keepRecorders: true);
         }
 
         return $span;
