@@ -29,6 +29,8 @@ class Lifecycle
 
     protected Span|AddSpanResult|null $terminatingSpan = null;
 
+    protected bool $resetRecordersOnNextSubtask = false;
+
     /**
      * @param Closure():bool|null $isUsingSubtasksClosure
      */
@@ -240,12 +242,16 @@ class Lifecycle
 
         $this->stage = LifecycleStage::Subtask;
 
-        $this->recorders->reset();
+        if ($this->resetRecordersOnNextSubtask) {
+            $this->recorders->reset();
+
+            $this->resetRecordersOnNextSubtask = false;
+        }
 
         $this->tracer->startTrace(traceParent: $traceparent);
     }
 
-    public function endSubtask(bool $keepRecorders = false): void
+    public function endSubtask(bool $keepRecordersUntilNextSubtask = false): void
     {
         if ($this->usesSubtasks === false || $this->stage === LifecycleStage::Idle) {
             return;
@@ -263,7 +269,7 @@ class Lifecycle
 
         $this->entryPointResolver->clear();
 
-        $this->flush(keepRecorders: $keepRecorders);
+        $this->flush(keepRecordersUntilNextSubtask: $keepRecordersUntilNextSubtask);
         $this->memory->resetPeakMemoryUsage();
     }
 
@@ -385,7 +391,7 @@ class Lifecycle
         $this->flush();
     }
 
-    public function flush(bool $keepRecorders = false): void
+    public function flush(bool $keepRecordersUntilNextSubtask = false): void
     {
         $this->logger->flush();
         $this->api->sendQueue();
@@ -393,7 +399,9 @@ class Lifecycle
         $this->entryPointResolver->clear();
         $this->sentReports->clear();
 
-        if (! $keepRecorders) {
+        $this->resetRecordersOnNextSubtask = $keepRecordersUntilNextSubtask;
+
+        if (! $keepRecordersUntilNextSubtask) {
             $this->recorders->reset();
         }
 

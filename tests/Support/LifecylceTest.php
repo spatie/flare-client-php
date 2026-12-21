@@ -463,7 +463,7 @@ it('can keep the recorders after a subtask ends until the next subtask starts', 
 
     $flare->lifecycle->startSubtask();
     $flare->context('order_id', 123);
-    $flare->lifecycle->endSubtask(keepRecorders: true);
+    $flare->lifecycle->endSubtask(keepRecordersUntilNextSubtask: true);
 
     $flare->report(new Exception('After a subtask that keeps the recorders'));
 
@@ -473,4 +473,11 @@ it('can keep the recorders after a subtask ends until the next subtask starts', 
     $flare->report(new Exception('In the next subtask'));
 
     FakeApi::lastReport()->expectMissingAttribute('context.custom');
+
+    $flare->lifecycle->endSubtask();
+    $flare->context('tenant', 'spatie');
+    $flare->lifecycle->startSubtask();
+    $flare->report(new Exception('With context recorded before the subtask'));
+
+    FakeApi::lastReport()->expectAttribute('context.custom', ['tenant' => 'spatie']);
 });
