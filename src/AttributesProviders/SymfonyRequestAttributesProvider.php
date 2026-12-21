@@ -6,7 +6,6 @@ use RuntimeException;
 use Spatie\FlareClient\Contracts\RequestAttributesProvider;
 use Spatie\FlareClient\Support\Redactor;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,7 +55,7 @@ class SymfonyRequestAttributesProvider implements RequestAttributesProvider
     protected function getRequest(): array
     {
         $payload = [
-            'url.full' => $this->getCensoredUri(),
+            'url.full' => $this->redactor->censorUrl($this->request->getUri()),
             'url.scheme' => $this->request->getScheme(),
             'url.path' => $this->request->getPathInfo(),
             'url.query' => http_build_query($this->redactor->censorBody($this->request->query->all())),
@@ -91,30 +90,6 @@ class SymfonyRequestAttributesProvider implements RequestAttributesProvider
         }
 
         return $payload;
-    }
-
-    /**
-     * The query parameters are censored in the body contents, so they're censored in the url as well.
-     */
-    protected function getCensoredUri(): string
-    {
-        $queryString = $this->request->getQueryString();
-
-        if ($queryString === null) {
-            return $this->request->getUri();
-        }
-
-        $query = HeaderUtils::parseQuery($queryString);
-        $censoredQuery = $this->redactor->censorBody($query);
-
-        if ($censoredQuery === $query) {
-            return $this->request->getUri();
-        }
-
-        return $this->request->getSchemeAndHttpHost()
-            .$this->request->getBaseUrl()
-            .$this->request->getPathInfo()
-            .'?'.http_build_query($censoredQuery, '', '&', PHP_QUERY_RFC3986);
     }
 
     protected function getInputBag(): InputBag|ParameterBag

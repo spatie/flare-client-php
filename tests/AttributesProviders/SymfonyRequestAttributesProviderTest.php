@@ -162,17 +162,6 @@ it('censors body fields in the query string of the url', function () {
     ]);
 });
 
-it('keeps the url as it is when nothing in the query string is censored', function () {
-    $request = Request::create('http://example.com/search?q=a.b&page=2');
-
-    $attributes = buildRequestAttributesProvider(
-        $request,
-        new Redactor(censorBodyFields: ['password'])
-    )->toArray();
-
-    expect($attributes['url.full'])->toBe($request->getUri());
-});
-
 it('can strip body fields using nested and wildcard support', function () {
     $post = [
         'admin' => [

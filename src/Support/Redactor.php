@@ -2,6 +2,8 @@
 
 namespace Spatie\FlareClient\Support;
 
+use Symfony\Component\HttpFoundation\HeaderUtils;
+
 class Redactor
 {
     /**
@@ -68,6 +70,31 @@ class Redactor
         }
 
         return $this->censor($body, $anyDepthNames, $exactPaths);
+    }
+
+    public function censorUrl(string $url): string
+    {
+        $position = strpos($url, '?');
+
+        if ($position === false) {
+            return $url;
+        }
+
+        $censoredQueryString = $this->censorQueryString(substr($url, $position + 1));
+
+        return substr($url, 0, $position)."?{$censoredQueryString}";
+    }
+
+    public function censorQueryString(string $queryString): string
+    {
+        $parameters = HeaderUtils::parseQuery($queryString);
+        $censoredParameters = $this->censorBody($parameters);
+
+        if ($censoredParameters === $parameters) {
+            return $queryString;
+        }
+
+        return http_build_query($censoredParameters, '', '&', PHP_QUERY_RFC3986);
     }
 
     public function censorCookieValues(array $cookies): array
