@@ -37,3 +37,27 @@ it('flattens a Symfony InputInterface into a list of arguments and options', fun
         ],
     ]);
 });
+
+it('keeps the definition order for positional arguments', function () {
+    $input = new ArrayInput([
+        'migrate',
+        '--force' => true,
+        'name' => 'users',
+    ]);
+
+    $input->bind(new InputDefinition([
+        new InputArgument('command'),
+        new InputArgument('name'),
+        new InputOption('force', null, InputOption::VALUE_NONE),
+    ]));
+
+    $provider = new SymfonyInputCommandAttributesProvider($input, 'migrate');
+
+    expect($provider->toArray())->toEqual([
+        'process.command_args' => [
+            'migrate',
+            'users',
+            '--force',
+        ],
+    ]);
+});

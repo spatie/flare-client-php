@@ -36,7 +36,7 @@ class SymfonyInputCommandAttributesProvider implements CommandAttributesProvider
     {
         $arguments = array_map(
             fn ($argument) => is_array($argument) ? implode(',', $argument) : (string) $argument,
-            array_values(array_filter($this->input->getArguments())),
+            array_values(array_filter($this->namedArguments())),
         );
 
         $options = [];
@@ -60,6 +60,31 @@ class SymfonyInputCommandAttributesProvider implements CommandAttributesProvider
         }
 
         return array_merge($arguments, $options);
+    }
+
+    /**
+     * Symfony Console before 8.2 keeps positional ArrayInput values, like
+     * new ArrayInput(['migrate', 'name' => 'users']), under their integer key
+     * instead of the argument they fill. Bind them to that argument so the
+     * arguments keep their definition order.
+     *
+     * @return array<int|string, mixed>
+     */
+    protected function namedArguments(): array
+    {
+        $arguments = $this->input->getArguments();
+
+        $names = array_values(array_filter(array_keys($arguments), is_string(...)));
+
+        foreach ($arguments as $key => $value) {
+            if (is_int($key) && isset($names[$key])) {
+                $arguments[$names[$key]] = $value;
+
+                unset($arguments[$key]);
+            }
+        }
+
+        return $arguments;
     }
 
     public function entryPointHandlerName(): ?string
