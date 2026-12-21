@@ -51,6 +51,16 @@ it('recursively merges nested array values', function () {
     ]);
 });
 
+it('replaces lists instead of merging them by index', function () {
+    $recorder = new ContextRecorder();
+
+    $recorder->record('custom', ['replaced' => ['first', 'second'], 'cleared' => ['first', 'second']]);
+    $recorder->record('custom', ['replaced' => ['replacement'], 'cleared' => []]);
+
+    expect($recorder->toArray())->toBe([
+        'custom' => ['replaced' => ['replacement'], 'cleared' => []],
+    ]);
+});
 
 it('clears all stored context on reset', function () {
     $recorder = new ContextRecorder();

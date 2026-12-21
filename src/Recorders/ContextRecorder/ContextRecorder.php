@@ -68,13 +68,24 @@ class ContextRecorder implements Recorder
         $merged = $array1;
 
         foreach ($array2 as $key => &$value) {
-            if (is_array($value) && isset($merged[$key]) && is_array($merged[$key])) {
+            if ($this->shouldMergeRecursively($merged[$key] ?? null, $value)) {
                 $merged[$key] = $this->arrayMergeRecursiveDistinct($merged[$key], $value);
-            } else {
-                $merged[$key] = $value;
+
+                continue;
             }
+
+            $merged[$key] = $value;
         }
 
         return $merged;
+    }
+
+    protected function shouldMergeRecursively(mixed $current, mixed $new): bool
+    {
+        if (! is_array($current) || ! is_array($new)) {
+            return false;
+        }
+
+        return ! array_is_list($current) && ! array_is_list($new);
     }
 }
