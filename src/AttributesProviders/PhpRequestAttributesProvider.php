@@ -22,11 +22,13 @@ class PhpRequestAttributesProvider implements RequestAttributesProvider
 
     public function toArray(): array
     {
+        $queryString = $this->serverString('QUERY_STRING');
+
         $payload = [
-            'url.full' => $this->url(),
+            'url.full' => $this->redactor->censorUrl($this->url()),
             'url.scheme' => $this->scheme(),
             'url.path' => $this->path(),
-            'url.query' => $this->serverString('QUERY_STRING'),
+            'url.query' => $queryString === null ? null : $this->redactor->censorQueryString($queryString),
 
             'server.address' => $this->serverString('SERVER_NAME') ?: $this->serverString('SERVER_ADDR'),
             'server.port' => $this->serverString('SERVER_PORT'),
@@ -40,14 +42,11 @@ class PhpRequestAttributesProvider implements RequestAttributesProvider
             $payload['client.address'] = $clientIp;
         }
 
-        if (! empty($this->headers)) {
-            $payload['http.request.headers'] = $this->redactor->censorHeaders($this->headers);
+        foreach ($this->redactor->censorHeaders($this->headers ?? []) as $name => $value) {
+            $payload['http.request.header.'.strtolower($name)] = [$value];
         }
 
-        return array_filter(
-            $payload,
-            fn ($value) => $value !== null,
-        );
+        return array_filter($payload, fn ($value) => $value !== null);
     }
 
     public function url(): string

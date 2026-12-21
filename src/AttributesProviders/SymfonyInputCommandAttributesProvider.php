@@ -34,11 +34,33 @@ class SymfonyInputCommandAttributesProvider implements CommandAttributesProvider
     /** @return array<int, string> */
     protected function getArguments(): array
     {
-        $arguments = array_map(
-            fn ($argument) => is_array($argument) ? implode(',', $argument) : (string) $argument,
-            array_values(array_filter($this->input->getArguments())),
-        );
+        return array_merge($this->arguments(), $this->options());
+    }
 
+    /** @return array<int, string> */
+    protected function arguments(): array
+    {
+        $arguments = $this->input->getArguments();
+
+        $names = array_values(array_filter(array_keys($arguments), is_string(...)));
+
+        foreach ($arguments as $key => $value) {
+            if (is_int($key) && isset($names[$key]) && $arguments[$names[$key]] === null) {
+                $arguments[$names[$key]] = $value;
+
+                unset($arguments[$key]);
+            }
+        }
+
+        return array_map(
+            fn ($argument) => is_array($argument) ? implode(',', $argument) : (string) $argument,
+            array_values(array_filter($arguments)),
+        );
+    }
+
+    /** @return array<int, string> */
+    protected function options(): array
+    {
         $options = [];
 
         foreach ($this->input->getOptions() as $key => $option) {
@@ -59,7 +81,7 @@ class SymfonyInputCommandAttributesProvider implements CommandAttributesProvider
             $options[] = "--{$key}={$option}";
         }
 
-        return array_merge($arguments, $options);
+        return $options;
     }
 
     public function entryPointHandlerName(): ?string

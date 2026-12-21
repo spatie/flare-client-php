@@ -229,6 +229,7 @@ class Lifecycle
 
     public function startSubtask(
         ?string $traceparent = null,
+        ?bool $trustUpstreamSampling = null,
     ): void {
         if ($this->usesSubtasks === false || $this->stage === LifecycleStage::Subtask) {
             return;
@@ -248,7 +249,10 @@ class Lifecycle
             $this->resetRecordersOnNextSubtask = false;
         }
 
-        $this->tracer->startTrace(traceParent: $traceparent);
+        $this->tracer->startTrace(
+            traceParent: $traceparent,
+            trustUpstreamSampling: $trustUpstreamSampling,
+        );
     }
 
     public function endSubtask(bool $keepRecordersUntilNextSubtask = false): void

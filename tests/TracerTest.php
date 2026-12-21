@@ -107,11 +107,11 @@ it('requires both traceId and spanId when one is provided', function () {
 it('can potentially resume a trace with traceparent', function () {
     $tracer = setupFlare(fn (FlareConfig $config) => $config->sampleRate(1))->tracer;
 
-    $tracer->startTrace(traceParent: '00-traceid-spanid-01');
+    $tracer->startTrace(traceParent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01');
 
     expect($tracer->isSampling())->toBeTrue();
-    expect($tracer->currentTraceId())->toEqual('traceid');
-    expect($tracer->currentSpanId())->toEqual('spanid');
+    expect($tracer->currentTraceId())->toEqual('0af7651916cd43dd8448eb211c80319c');
+    expect($tracer->currentSpanId())->toEqual('b7ad6b7169203331');
 });
 
 it('will not resume a trace when the traceparent is invalid', function () {
@@ -127,11 +127,11 @@ it('will not resume a trace when the traceparent is invalid', function () {
 it('will not sample a trace when the sampling flag is disabled', function () {
     $tracer = setupFlare()->tracer;
 
-    $tracer->startTrace(traceParent: '00-traceid-spanid-00');
+    $tracer->startTrace(traceParent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00');
 
     expect($tracer->sampling)->toBeFalse();
-    expect($tracer->currentTraceId())->toBe('traceid');
-    expect($tracer->currentSpanId())->toBe('spanid');
+    expect($tracer->currentTraceId())->toBe('0af7651916cd43dd8448eb211c80319c');
+    expect($tracer->currentSpanId())->toBe('b7ad6b7169203331');
 });
 
 it('can check whether the tracer is sampling', function () {
@@ -229,7 +229,7 @@ it('can start and end a span', function () {
 it('can start a span resuming a propagated trace', function () {
     $tracer = setupFlare()->tracer;
 
-    $tracer->startTrace(traceParent: $tracer->ids->traceParent('fake_trace_id', 'fake_span_id', sampling: true));
+    $tracer->startTrace(traceParent: $tracer->ids->traceParent('0af7651916cd43dd8448eb211c80319c', 'b7ad6b7169203331', sampling: true));
 
     expect($tracer->isSampling())->toBeTrue();
 
@@ -238,9 +238,9 @@ it('can start a span resuming a propagated trace', function () {
 
     $span = array_values($tracer->currentTrace())[0];
 
-    expect($span->traceId)->toEqual('fake_trace_id');
-    expect($span->parentSpanId)->toEqual('fake_span_id');
-    expect($span->spanId)->not()->toEqual('fake_span_id');
+    expect($span->traceId)->toEqual('0af7651916cd43dd8448eb211c80319c');
+    expect($span->parentSpanId)->toEqual('b7ad6b7169203331');
+    expect($span->spanId)->not()->toEqual('b7ad6b7169203331');
     expect($span->spanId)->not()->toBeNull();
 });
 
@@ -356,9 +356,9 @@ it('will still end a span when the callback throws an exception', function () {
         // Ignore the exception
     }
 
-    expect($tracer->currentSpanId())->toBe('-');
-
     $span = array_values($tracer->currentTrace())[0];
+
+    expect($tracer->currentSpanId())->toBe($span->spanId);
 
     expect($span->end)->toBeGreaterThan($span->start);
     expect($span->status)->not()->toBeNull();
@@ -506,6 +506,30 @@ it('propagates an inherited traceparent for downstream services even when not sa
     $tracer->startTrace(traceParent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01');
 
     expect($tracer->traceParent())->toMatch('/^00-0af7651916cd43dd8448eb211c80319c-[0-9a-f]{16}-00$/');
+});
+
+it('links work done after the root span ended to the root span', function () {
+    $tracer = setupFlare(alwaysSampleTraces: true)->tracer;
+
+    $tracer->startTrace();
+
+    $rootSpan = $tracer->startSpan('Root span');
+    $tracer->endSpan();
+
+    expect($tracer->currentSpanId())->toBe($rootSpan->spanId);
+    expect($tracer->currentSpan())->toBeNull();
+    expect($tracer->traceParent())->toBe("00-{$rootSpan->traceId}-{$rootSpan->spanId}-01");
+
+    $tracer->startSpan('Late span');
+    $tracer->endSpan();
+
+    $tracer->endTrace();
+
+    FakeApi::lastTrace()
+        ->expectSpanCount(2)
+        ->expectSpan(1)
+        ->expectName('Late span')
+        ->expectParentId($rootSpan);
 });
 
 it('can include the peak memory usage when ending a span', function () {

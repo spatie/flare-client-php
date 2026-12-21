@@ -13,6 +13,23 @@ it('can trim long strings in payload', function () {
     }
 });
 
+it('does not cut a multibyte character in half when trimming a string', function () {
+    $message = str_repeat('A', 1023).'é'.str_repeat('A', 100);
+
+    $payload = ['data' => ['messages' => []]];
+
+    while (strlen(json_encode($payload)) < ReportTrimmer::getMaxPayloadSize()) {
+        $payload['data']['messages'][] = $message;
+    }
+
+    $strategy = new TrimStringsStrategy(new ReportTrimmer());
+
+    $trimmedPayload = $strategy->execute($payload);
+
+    expect($trimmedPayload['data']['messages'][0])->toBe(str_repeat('A', 1023));
+    expect(json_encode($trimmedPayload))->not->toBeFalse();
+});
+
 it('does not trim short payloads', function () {
     $payload = [
         'data' => [

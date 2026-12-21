@@ -2,6 +2,8 @@
 
 namespace Spatie\FlareClient\Support;
 
+use Symfony\Component\HttpFoundation\HeaderUtils;
+
 class Redactor
 {
     /**
@@ -39,17 +41,34 @@ class Redactor
             $normalizedKey = $this->normalizeHeaderName($key);
 
             if (in_array($normalizedKey, $this->censorHeaders)) {
-                $headers[$key] = $this->censorValue($value);
+                $headers[$key] = $this->censorHeaderValue($value);
 
                 continue;
             }
 
-            if (in_array($normalizedKey, ['cookie', 'set-cookie']) && is_string($value)) {
-                $headers[$key] = $this->censorCookieHeader($value);
+            if (in_array($normalizedKey, ['cookie', 'set-cookie'])) {
+                $headers[$key] = is_array($value)
+                    ? array_map(fn (mixed $item) => $this->censorCookieHeaderValue($item), $value)
+                    : $this->censorCookieHeaderValue($value);
             }
         }
 
         return $headers;
+    }
+
+    /** @return string|array<int, string> */
+    protected function censorHeaderValue(mixed $value): string|array
+    {
+        if (is_array($value)) {
+            return [$this->censorValue(implode(', ', $value))];
+        }
+
+        return $this->censorValue($value);
+    }
+
+    protected function censorCookieHeaderValue(mixed $value): mixed
+    {
+        return is_string($value) ? $this->censorCookieHeader($value) : $value;
     }
 
     public function censorBody(array $body): array
@@ -68,6 +87,31 @@ class Redactor
         }
 
         return $this->censor($body, $anyDepthNames, $exactPaths);
+    }
+
+    public function censorUrl(string $url): string
+    {
+        $position = strpos($url, '?');
+
+        if ($position === false) {
+            return $url;
+        }
+
+        $censoredQueryString = $this->censorQueryString(substr($url, $position + 1));
+
+        return substr($url, 0, $position)."?{$censoredQueryString}";
+    }
+
+    public function censorQueryString(string $queryString): string
+    {
+        $parameters = HeaderUtils::parseQuery($queryString);
+        $censoredParameters = $this->censorBody($parameters);
+
+        if ($censoredParameters === $parameters) {
+            return $queryString;
+        }
+
+        return http_build_query($censoredParameters, '', '&', PHP_QUERY_RFC3986);
     }
 
     public function censorCookieValues(array $cookies): array

@@ -25,13 +25,13 @@ parameters:
 			path: src/Flare.php
 
 		-
-			message: '#^Method Spatie\\FlareClient\\Flare\:\:databaseConnection\(\) should return Spatie\\FlareClient\\Recorders\\DatabaseConnectionRecorder\\DatabaseConnectionRecorder\|null but returns Spatie\\FlareClient\\Contracts\\Recorders\\Recorder\|null\.$#'
+			message: '#^Method Spatie\\FlareClient\\Flare\:\:command\(\) should return Spatie\\FlareClient\\Recorders\\CommandRecorder\\CommandRecorder\|null but returns Spatie\\FlareClient\\Contracts\\Recorders\\Recorder\|null\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Flare.php
 
 		-
-			message: '#^Method Spatie\\FlareClient\\Flare\:\:command\(\) should return Spatie\\FlareClient\\Recorders\\CommandRecorder\\CommandRecorder\|null but returns Spatie\\FlareClient\\Contracts\\Recorders\\Recorder\|null\.$#'
+			message: '#^Method Spatie\\FlareClient\\Flare\:\:databaseConnection\(\) should return Spatie\\FlareClient\\Recorders\\DatabaseConnectionRecorder\\DatabaseConnectionRecorder\|null but returns Spatie\\FlareClient\\Contracts\\Recorders\\Recorder\|null\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Flare.php
@@ -115,7 +115,7 @@ parameters:
 			path: src/FlareConfig.php
 
 		-
-			message: '#^Property Spatie\\FlareClient\\FlareConfig\:\:\$collects \(array\<string, array\{type\: Spatie\\FlareClient\\Contracts\\FlareCollectType, ignored\: bool\|null, options\: array\}\>\) does not accept non\-empty\-array\<array\{type\: Spatie\\FlareClient\\Contracts\\FlareCollectType, ignored\: bool\|null, options\?\: array\}\>\.$#'
+			message: '#^Property Spatie\\FlareClient\\FlareConfig\:\:\$collects \(array\<string, array\{type\: Spatie\\FlareClient\\Contracts\\FlareCollectType, ignored\: bool\|null, options\: array\}\>\) does not accept non\-empty\-array\<array\{type\: Spatie\\FlareClient\\Contracts\\FlareCollectType, ignored\: bool\|null, options\: array\}\|array\{type\: Spatie\\FlareClient\\Contracts\\FlareCollectType, ignored\: true, options\?\: array\}\>\.$#'
 			identifier: assign.propertyType
 			count: 1
 			path: src/FlareConfig.php
@@ -139,7 +139,7 @@ parameters:
 			path: src/FlareProvider.php
 
 		-
-			message: '#^Property Spatie\\FlareClient\\Logger\:\:\$logs \(array\<int, array\{timeUnixNano\: int, observedTimeUnixNano\: int, traceId\?\: string, spanId\?\: string, flags\?\: string, severityText\?\: string, severityNumber\?\: int, body\: mixed, \.\.\.\}\>\) does not accept non\-empty\-array\<int, array\{body\: mixed, timeUnixNano\?\: int, observedTimeUnixNano\?\: int, traceId\?\: string, spanId\?\: string, flags\?\: string, severityText\?\: string, severityNumber\?\: int, \.\.\.\}\>\.$#'
+			message: '#^Property Spatie\\FlareClient\\Logger\:\:\$logs \(array\<int, array\{timeUnixNano\: int, observedTimeUnixNano\: int, traceId\?\: string, spanId\?\: string, flags\?\: string, severityText\?\: string, severityNumber\?\: int, body\: mixed, \.\.\.\}\>\) does not accept non\-empty\-array\<int, array\{timeUnixNano\: int, observedTimeUnixNano\: int, traceId\?\: string, spanId\?\: string, flags\?\: string, severityText\?\: string, severityNumber\?\: int, body\: mixed, \.\.\.\}\|array\{timeUnixNano\?\: int\<min, \-1\>\|int\<1, max\>, observedTimeUnixNano\?\: int\<min, \-1\>\|int\<1, max\>, traceId\?\: non\-falsy\-string, spanId\?\: non\-falsy\-string, flags\?\: non\-falsy\-string, severityText\?\: non\-falsy\-string, severityNumber\?\: int\<min, \-1\>\|int\<1, max\>, attributes\?\: non\-empty\-array, \.\.\.\}\>\.$#'
 			identifier: assign.propertyType
 			count: 1
 			path: src/Logger.php

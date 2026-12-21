@@ -16,21 +16,16 @@ class SymfonyResponseAttributesProvider implements ResponseAttributesProvider
 
     public function toArray(): array
     {
-        $headers = $this->response->headers->all();
-
-        foreach ($headers as $name => $value) {
-            $headers[$name] = implode(', ', $value);
-
-            if (empty($headers[$name])) {
-                unset($headers[$name]);
-            }
-        }
-
-        return [
+        $attributes = [
             'http.response.status_code' => $this->statusCode(),
             'http.response.body.size' => strlen($this->response->getContent() ?: ''),
-            'http.response.headers' => $this->redactor->censorHeaders($headers),
         ];
+
+        foreach ($this->redactor->censorHeaders($this->response->headers->all()) as $name => $values) {
+            $attributes["http.response.header.{$name}"] = $values;
+        }
+
+        return $attributes;
     }
 
     public function statusCode(): ?int

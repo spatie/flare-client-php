@@ -75,7 +75,10 @@ class JobRecorder extends SpansRecorder
             $this->entryPointResolver->set($entryPoint);
         }
 
-        $this->lifecycle->startSubtask(traceparent: $traceparent);
+        $this->lifecycle->startSubtask(
+            traceparent: $traceparent,
+            trustUpstreamSampling: true,
+        );
 
         if ($shouldIgnore && $this->lifecycle->usesSubtasks) {
             $this->tracer->unsample();
