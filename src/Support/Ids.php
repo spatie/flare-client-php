@@ -46,20 +46,24 @@ class Ids
     public function parseTraceparent(
         string $traceParent
     ): ?array {
-        $parts = explode('-', $traceParent);
-
-        if (count($parts) !== 4) {
+        if (preg_match('/^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/D', $traceParent, $matches) !== 1) {
             return null;
         }
 
-        if ($parts[0] !== '00') {
+        [, $traceId, $parentSpanId, $flags] = $matches;
+
+        if ($traceId === str_repeat('0', 32)) {
+            return null;
+        }
+
+        if ($parentSpanId === str_repeat('0', 16)) {
             return null;
         }
 
         return [
-            'traceId' => $parts[1],
-            'parentSpanId' => $parts[2],
-            'sampling' => $parts[3] === '01',
+            'traceId' => $traceId,
+            'parentSpanId' => $parentSpanId,
+            'sampling' => (hexdec($flags) & 1) === 1,
         ];
     }
 

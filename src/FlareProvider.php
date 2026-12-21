@@ -191,6 +191,7 @@ class FlareProvider
             sampling: false,
             disabled: $this->config->trace === false || $this->mode === FlareMode::Disabled,
             gracefulSpanEnderClosure: $this->gracefulSpanEnderClosure,
+            trustUpstreamSampling: $this->config->trustUpstreamSampling,
             forkedProcess: $this->container->get(ForkedProcess::class),
         ));
 
