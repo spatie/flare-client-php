@@ -3,7 +3,6 @@
 namespace Spatie\FlareClient\AttributesProviders;
 
 use Spatie\FlareClient\Contracts\ResponseAttributesProvider;
-use Spatie\FlareClient\Support\HttpHeaderAttributes;
 use Spatie\FlareClient\Support\Redactor;
 
 class PhpResponseAttributesProvider implements ResponseAttributesProvider
@@ -31,10 +30,11 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
             $payload['http.response.body.size'] = $this->bodySize;
         }
 
-        return [
-            ...$payload,
-            ...HttpHeaderAttributes::response($this->headers ?? [], $this->redactor),
-        ];
+        foreach ($this->redactor->censorHeaders($this->headers ?? []) as $name => $values) {
+            $payload['http.response.header.'.strtolower($name)] = (array) $values;
+        }
+
+        return $payload;
     }
 
     public function statusCode(): ?int
@@ -59,7 +59,7 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
             $name = trim($parts[0]);
             $value = trim($parts[1] ?? '');
 
-            $headers[$name][] = $value;
+            $headers[strtolower($name)][] = $value;
         }
 
         return $headers;

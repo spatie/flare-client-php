@@ -3,7 +3,6 @@
 namespace Spatie\FlareClient\AttributesProviders;
 
 use Spatie\FlareClient\Contracts\ResponseAttributesProvider;
-use Spatie\FlareClient\Support\HttpHeaderAttributes;
 use Spatie\FlareClient\Support\Redactor;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,11 +16,16 @@ class SymfonyResponseAttributesProvider implements ResponseAttributesProvider
 
     public function toArray(): array
     {
-        return [
+        $attributes = [
             'http.response.status_code' => $this->statusCode(),
             'http.response.body.size' => strlen($this->response->getContent() ?: ''),
-            ...HttpHeaderAttributes::response($this->response->headers->all(), $this->redactor),
         ];
+
+        foreach ($this->redactor->censorHeaders($this->response->headers->all()) as $name => $values) {
+            $attributes["http.response.header.{$name}"] = $values;
+        }
+
+        return $attributes;
     }
 
     public function statusCode(): ?int

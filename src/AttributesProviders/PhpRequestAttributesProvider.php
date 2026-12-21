@@ -3,7 +3,6 @@
 namespace Spatie\FlareClient\AttributesProviders;
 
 use Spatie\FlareClient\Contracts\RequestAttributesProvider;
-use Spatie\FlareClient\Support\HttpHeaderAttributes;
 use Spatie\FlareClient\Support\Redactor;
 
 class PhpRequestAttributesProvider implements RequestAttributesProvider
@@ -43,10 +42,11 @@ class PhpRequestAttributesProvider implements RequestAttributesProvider
             $payload['client.address'] = $clientIp;
         }
 
-        return array_filter(
-            [...$payload, ...HttpHeaderAttributes::request($this->headers ?? [], $this->redactor)],
-            fn ($value) => $value !== null,
-        );
+        foreach ($this->redactor->censorHeaders($this->headers ?? []) as $name => $value) {
+            $payload['http.request.header.'.strtolower($name)] = [$value];
+        }
+
+        return array_filter($payload, fn ($value) => $value !== null);
     }
 
     public function url(): string

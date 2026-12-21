@@ -5,7 +5,6 @@ namespace Spatie\FlareClient\Recorders\ExternalHttpRecorder\Guzzle;
 use Closure;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Spatie\FlareClient\Flare;
@@ -24,7 +23,7 @@ class FlareMiddleware
                 url: (string) $request->getUri(),
                 method: $request->getMethod(),
                 bodySize: $request->getBody()->getSize() ?: 0,
-                headers: $this->getHeaders($request),
+                headers: $request->getHeaders(),
             );
 
             try {
@@ -46,7 +45,7 @@ class FlareMiddleware
             $this->flare->externalHttp()?->recordReceived(
                 responseCode: $response->getStatusCode(),
                 responseBodySize: $this->getBodySize($response),
-                responseHeaders: $this->getHeaders($response),
+                responseHeaders: $response->getHeaders(),
             );
 
             return $response;
@@ -72,7 +71,7 @@ class FlareMiddleware
             $this->flare->externalHttp()?->recordReceived(
                 responseCode: $response->getStatusCode(),
                 responseBodySize: $this->getBodySize($response),
-                responseHeaders: $this->getHeaders($response),
+                responseHeaders: $response->getHeaders(),
                 errorType: $errorType,
             );
 
@@ -108,11 +107,5 @@ class FlareMiddleware
         }
 
         return $response->getBody()->getSize() ?: null;
-    }
-
-    /** @return array<string, array<int, string>> */
-    protected function getHeaders(MessageInterface $message): array
-    {
-        return $message->getHeaders();
     }
 }

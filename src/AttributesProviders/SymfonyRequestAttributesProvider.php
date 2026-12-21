@@ -4,7 +4,6 @@ namespace Spatie\FlareClient\AttributesProviders;
 
 use RuntimeException;
 use Spatie\FlareClient\Contracts\RequestAttributesProvider;
-use Spatie\FlareClient\Support\HttpHeaderAttributes;
 use Spatie\FlareClient\Support\Redactor;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -177,6 +176,12 @@ class SymfonyRequestAttributesProvider implements RequestAttributesProvider
 
     protected function getHeaders(): array
     {
-        return HttpHeaderAttributes::request($this->request->headers->all(), $this->redactor);
+        $attributes = [];
+
+        foreach ($this->redactor->censorHeaders($this->request->headers->all()) as $name => $values) {
+            $attributes["http.request.header.{$name}"] = $values;
+        }
+
+        return $attributes;
     }
 }
