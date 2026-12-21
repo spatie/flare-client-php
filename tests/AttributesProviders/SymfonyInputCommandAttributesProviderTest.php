@@ -61,3 +61,19 @@ it('keeps the definition order for positional arguments', function () {
         ],
     ]);
 });
+
+it('does not overwrite a named argument with a positional value', function () {
+    $input = new ArrayInput([
+        'users',
+        'command' => 'migrate',
+    ]);
+
+    $input->bind(new InputDefinition([
+        new InputArgument('command'),
+        new InputArgument('name'),
+    ]));
+
+    $provider = new SymfonyInputCommandAttributesProvider($input, 'migrate');
+
+    expect($provider->toArray()['process.command_args'])->toContain('migrate');
+});
