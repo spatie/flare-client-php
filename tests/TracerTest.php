@@ -356,9 +356,9 @@ it('will still end a span when the callback throws an exception', function () {
         // Ignore the exception
     }
 
-    expect($tracer->currentSpanId())->toBe('-');
-
     $span = array_values($tracer->currentTrace())[0];
+
+    expect($tracer->currentSpanId())->toBe($span->spanId);
 
     expect($span->end)->toBeGreaterThan($span->start);
     expect($span->status)->not()->toBeNull();
@@ -506,6 +506,30 @@ it('propagates an inherited traceparent for downstream services even when not sa
     $tracer->startTrace(traceParent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01');
 
     expect($tracer->traceParent())->toMatch('/^00-0af7651916cd43dd8448eb211c80319c-[0-9a-f]{16}-00$/');
+});
+
+it('links work done after the root span ended to the root span', function () {
+    $tracer = setupFlare(alwaysSampleTraces: true)->tracer;
+
+    $tracer->startTrace();
+
+    $rootSpan = $tracer->startSpan('Root span');
+    $tracer->endSpan();
+
+    expect($tracer->currentSpanId())->toBe($rootSpan->spanId);
+    expect($tracer->currentSpan())->toBeNull();
+    expect($tracer->traceParent())->toBe("00-{$rootSpan->traceId}-{$rootSpan->spanId}-01");
+
+    $tracer->startSpan('Late span');
+    $tracer->endSpan();
+
+    $tracer->endTrace();
+
+    FakeApi::lastTrace()
+        ->expectSpanCount(2)
+        ->expectSpan(1)
+        ->expectName('Late span')
+        ->expectParentId($rootSpan);
 });
 
 it('can include the peak memory usage when ending a span', function () {

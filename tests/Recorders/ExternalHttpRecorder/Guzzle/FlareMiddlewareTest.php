@@ -1,6 +1,7 @@
 <?php
 
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
@@ -8,7 +9,6 @@ use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\Utils as PromiseUtils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Utils;
 use Spatie\FlareClient\Enums\SpanStatusCode;
 use Spatie\FlareClient\Enums\SpanType;
 use Spatie\FlareClient\FlareConfig;
@@ -56,7 +56,7 @@ test('middleware records successful requests and responses', function () {
         ->toHaveKey('url.query', null)
         ->toHaveKey('url.fragment', null)
         ->toHaveKey('http.request.body.size', 13)
-        ->toHaveKey('http.request.header.user-agent', [Utils::defaultUserAgent()])
+        ->toHaveKey('http.request.header.user-agent', ['GuzzleHttp/'.ClientInterface::MAJOR_VERSION])
         ->toHaveKey('http.request.header.host', ['example.com'])
         ->toHaveKey('http.request.header.accept', ['application/json'])
         ->toHaveKey('http.request.header.x-test-header', ['test-value'])
@@ -106,7 +106,7 @@ test('middleware records HTTP error responses', function () {
         ->toHaveKey('url.path', '/not-found')
         ->toHaveKey('url.query', null)
         ->toHaveKey('url.fragment', null)
-        ->toHaveKey('http.request.header.user-agent', [Utils::defaultUserAgent()])
+        ->toHaveKey('http.request.header.user-agent', ['GuzzleHttp/'.ClientInterface::MAJOR_VERSION])
         ->toHaveKey('http.request.header.host', ['example.com'])
         ->toHaveKey('http.response.status_code', 404)
         ->toHaveKey('http.response.body.size', 21)
@@ -184,7 +184,7 @@ test('middleware correctly formats headers', function () {
         ->toHaveKey('flare.span_type', SpanType::HttpRequest)
         ->toHaveKey('url.full', 'https://example.com')
         ->toHaveKey('http.request.method', 'GET')
-        ->toHaveKey('http.request.header.user-agent', [Utils::defaultUserAgent()])
+        ->toHaveKey('http.request.header.user-agent', ['GuzzleHttp/'.ClientInterface::MAJOR_VERSION])
         ->toHaveKey('http.request.header.host', ['example.com'])
         ->toHaveKey('http.request.header.accept', ['application/json', 'text/html'])
         ->toHaveKey('http.request.header.x-test', ['value1', 'value2'])

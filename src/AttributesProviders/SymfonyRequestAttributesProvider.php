@@ -56,10 +56,10 @@ class SymfonyRequestAttributesProvider implements RequestAttributesProvider
     protected function getRequest(): array
     {
         $payload = [
-            'url.full' => $this->request->getUri(),
+            'url.full' => $this->redactor->censorUrl($this->request->getUri()),
             'url.scheme' => $this->request->getScheme(),
             'url.path' => $this->request->getPathInfo(),
-            'url.query' => http_build_query($this->request->query->all()),
+            'url.query' => http_build_query($this->redactor->censorBody($this->request->query->all())),
 
             'server.address' => empty($this->request->server->get('SERVER_NAME'))
                 ? $this->request->server->get('SERVER_ADDR')

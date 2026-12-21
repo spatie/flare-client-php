@@ -2,7 +2,6 @@
 
 namespace Spatie\FlareClient\AttributesProviders;
 
-use GuzzleHttp\Utils;
 use Spatie\FlareClient\Contracts\ResponseAttributesProvider;
 use Spatie\FlareClient\Support\HttpHeaderAttributes;
 use Spatie\FlareClient\Support\Redactor;
@@ -53,6 +52,16 @@ class PhpResponseAttributesProvider implements ResponseAttributesProvider
     /** @return array<string, array<int, string>> */
     protected function resolveHeaders(): array
     {
-        return Utils::headersFromLines(headers_list());
+        $headers = [];
+
+        foreach (headers_list() as $line) {
+            $parts = explode(':', $line, 2);
+            $name = trim($parts[0]);
+            $value = trim($parts[1] ?? '');
+
+            $headers[$name][] = $value;
+        }
+
+        return $headers;
     }
 }

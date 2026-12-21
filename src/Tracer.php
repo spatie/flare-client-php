@@ -229,6 +229,19 @@ class Tracer
         return $this->paused;
     }
 
+    public function isCurrentTraceSampled(): bool
+    {
+        if ($this->currentTraceId === null) {
+            return false;
+        }
+
+        if ($this->sampler instanceof DeferrableSampler && $this->sampler->isDeferred()) {
+            return false;
+        }
+
+        return $this->sampling || $this->paused;
+    }
+
     public function currentTraceId(): ?string
     {
         return $this->currentTraceId;
@@ -309,7 +322,13 @@ class Tracer
             return null;
         }
 
-        return $this->spans[$this->currentSpanId] ?? null;
+        $span = $this->spans[$this->currentSpanId] ?? null;
+
+        if ($span?->end !== null) {
+            return null;
+        }
+
+        return $span;
     }
 
     public function addSpan(Span $span): Span|AddSpanResult
@@ -324,7 +343,7 @@ class Tracer
         if ($span->end !== null) {
             $this->configureSpan($span);
 
-            $this->currentSpanId = $span->parentSpanId ?? '-';
+            $this->currentSpanId = $span->parentSpanId ?? $span->spanId;
         }
 
         return $span;
@@ -398,7 +417,7 @@ class Tracer
         $this->configureSpan($span);
 
         if (isset($this->spans[$span->spanId])) {
-            $this->currentSpanId = $span->parentSpanId ?? '-';
+            $this->currentSpanId = $span->parentSpanId ?? $span->spanId;
         }
 
         return $span;

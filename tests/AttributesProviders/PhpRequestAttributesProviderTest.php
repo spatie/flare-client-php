@@ -75,6 +75,24 @@ it('censors the client IP and headers via the redactor', function () {
     expect($attributes)->toHaveKey('http.request.header.authorization', ['<CENSORED:string>']);
 });
 
+it('censors body fields in the query string of the url', function () {
+    $provider = new PhpRequestAttributesProvider(
+        new Redactor(censorBodyFields: ['password', 'token']),
+        server: [
+            'REQUEST_URI' => '/reset?token=secret&page=2&password=hunter2',
+            'REQUEST_METHOD' => 'GET',
+            'HTTP_HOST' => 'example.com',
+            'QUERY_STRING' => 'token=secret&page=2&password=hunter2',
+        ],
+    );
+
+    $attributes = $provider->toArray();
+
+    expect($attributes['url.full'])->toBe('http://example.com/reset?token=%3CCENSORED%3Astring%3E&page=2&password=%3CCENSORED%3Astring%3E');
+    expect($attributes['url.query'])->toBe('token=%3CCENSORED%3Astring%3E&page=2&password=%3CCENSORED%3Astring%3E');
+    expect($provider->url())->toBe('http://example.com/reset?token=secret&page=2&password=hunter2');
+});
+
 it('reports method, path, and url through getters', function () {
     $provider = new PhpRequestAttributesProvider(
         new Redactor(),

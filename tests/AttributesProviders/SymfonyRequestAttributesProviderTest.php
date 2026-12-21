@@ -143,6 +143,23 @@ it('can strip body fields', function () {
     ]);
 });
 
+it('censors body fields in the query string of the url', function () {
+    $request = Request::create('http://example.com/reset?token=secret&page=2&password=hunter2');
+
+    $attributes = buildRequestAttributesProvider(
+        $request,
+        new Redactor(censorBodyFields: ['password', 'token'])
+    )->toArray();
+
+    expect($attributes['url.full'])->toBe('http://example.com/reset?page=2&password=%3CCENSORED%3Astring%3E&token=%3CCENSORED%3Astring%3E');
+    expect($attributes['url.query'])->toBe('token=%3CCENSORED%3Astring%3E&page=2&password=%3CCENSORED%3Astring%3E');
+    expect($attributes['http.request.body.contents'])->toBe([
+        'token' => '<CENSORED:string>',
+        'page' => '2',
+        'password' => '<CENSORED:string>',
+    ]);
+});
+
 it('can strip body fields using nested and wildcard support', function () {
     $post = [
         'admin' => [

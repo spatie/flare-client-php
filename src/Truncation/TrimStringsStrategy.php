@@ -40,10 +40,26 @@ class TrimStringsStrategy extends AbstractTruncationStrategy
     {
         array_walk_recursive($payload, function (&$value) use ($threshold) {
             if (is_string($value) && strlen($value) > $threshold) {
-                $value = substr($value, 0, $threshold);
+                $value = $this->cutWithoutSplittingCharacters($value, $threshold);
             }
         });
 
         return $payload;
+    }
+
+    protected function cutWithoutSplittingCharacters(string $value, int $length): string
+    {
+        $minimumLength = max($length - 3, 0);
+
+        while ($length > $minimumLength && $this->isUtf8ContinuationByte($value[$length])) {
+            $length--;
+        }
+
+        return substr($value, 0, $length);
+    }
+
+    protected function isUtf8ContinuationByte(string $byte): bool
+    {
+        return (ord($byte) & 0xC0) === 0x80;
     }
 }
