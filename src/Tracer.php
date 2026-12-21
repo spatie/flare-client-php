@@ -69,6 +69,7 @@ class Tracer
         public readonly bool $disabled = false,
         protected Closure|null $gracefulSpanEnderClosure = null,
         public readonly LargeAttributesTrimmer $largeAttributesTrimmer = new LargeAttributesTrimmer(),
+        public readonly bool $trustUpstreamSampling = true,
     ) {
         $this->limits = [
             'max_spans' => $limits['max_spans'] ?? self::DEFAULT_MAX_SPANS_LIMIT,
@@ -88,6 +89,7 @@ class Tracer
         ?string $traceId = null,
         ?string $spanId = null,
         ?string $traceParent = null,
+        ?bool $trustUpstreamSampling = null,
     ): bool {
         if ($this->currentTraceId !== null) {
             return $this->sampling;
@@ -123,9 +125,11 @@ class Tracer
             return false;
         }
 
+        $trustUpstreamSampling ??= $this->trustUpstreamSampling;
+
         $this->sampling = $this->sampler->shouldSample(
             $this->entryPointResolver->get(),
-            $parentSampled,
+            $trustUpstreamSampling ? $parentSampled : null,
         );
 
         // The inherited trace never gets sent, continuing it would produce a rootless trace

@@ -117,6 +117,29 @@ it('returns null when parsing invalid traceparent with wrong version', function 
     expect($parsed)->toBeNull();
 });
 
+it('returns null when parsing a traceparent with invalid ids or flags', function (string $traceParent) {
+    $ids = new Ids();
+
+    $parsed = $ids->parseTraceparent($traceParent);
+
+    expect($parsed)->toBeNull();
+})->with([
+    'trace id of 30 characters' => '00-055e0a66337ea17955847649147078-1234567890abcdef-01',
+    'uppercase trace id' => '00-ABCD1234567890ABCDEF1234567890AB-1234567890abcdef-01',
+    'all zero trace id' => '00-00000000000000000000000000000000-1234567890abcdef-01',
+    'all zero parent id' => '00-abcd1234567890abcdef1234567890ab-0000000000000000-01',
+    'non hex flags' => '00-abcd1234567890abcdef1234567890ab-1234567890abcdef-zz',
+]);
+
+it('reads only the lowest bit of the flags as the sampled flag', function () {
+    $ids = new Ids();
+    $traceParent = '00-abcd1234567890abcdef1234567890ab-1234567890abcdef-03';
+
+    $parsed = $ids->parseTraceparent($traceParent);
+
+    expect($parsed['sampling'])->toBeTrue();
+});
+
 it('sets traceparent sampling to true', function () {
     $ids = new Ids();
     $traceParent = '00-abcd1234567890abcdef1234567890ab-1234567890abcdef-00';

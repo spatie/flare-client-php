@@ -62,6 +62,21 @@ it('can continue a trace with a traceparent', function () {
         ->expectParentId($spanId);
 });
 
+it('lets the local sampler decide when configured not to trust upstream sampling', function () {
+    $flare = setupFlare(fn (FlareConfig $config) => $config->sampleRate(0)->trustUpstreamSampling(false));
+
+    $traceParent = $flare->ids->traceParent(
+        $traceId = $flare->ids->trace(),
+        $flare->ids->span(),
+        sampling: true
+    );
+
+    $flare->lifecycle->start(traceparent: $traceParent);
+
+    expect($flare->tracer->sampling)->toBeFalse();
+    expect($flare->tracer->currentTraceId())->toBe($traceId);
+});
+
 it('can run through a lifecycle without subtasks, registration, booting or termination', function () {
     $flare = setupFlare(alwaysSampleTraces: true);
 

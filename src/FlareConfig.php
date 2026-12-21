@@ -103,6 +103,7 @@ class FlareConfig
         public ?Closure $configureResourceCallable = null,
         public ?Closure $configureSpansCallable = null,
         public ?Closure $configureSpanEventsCallable = null,
+        public bool $trustUpstreamSampling = true,
 
         // Logging
         public bool $log = false,
@@ -783,6 +784,13 @@ class FlareConfig
     {
         $this->sampler = DynamicSampler::class;
         $this->samplerConfig = ['base_rate' => $baseRate, 'rules' => $rules];
+
+        return $this;
+    }
+
+    public function trustUpstreamSampling(bool $trustUpstreamSampling = true): static
+    {
+        $this->trustUpstreamSampling = $trustUpstreamSampling;
 
         return $this;
     }
