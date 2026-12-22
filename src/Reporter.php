@@ -84,8 +84,6 @@ class Reporter
         ?bool $handled = null
     ): ?ReportFactory {
         if (! $this->shouldReport($throwable)) {
-            $this->tracer->gracefullyEndSpans();
-
             return null;
         }
 
@@ -93,8 +91,9 @@ class Reporter
 
         $this->addReportToTrace($throwable, $handled, $report);
 
-        $this->tracer->gracefullyEndSpans();
-
+        if ($report->handled !== true) {
+            $this->tracer->gracefullyEndSpans();
+        }
 
         if ($this->filterReportsCallable && ($this->filterReportsCallable)($report) === false) {
             return null;
@@ -262,7 +261,7 @@ class Reporter
             ]
         );
 
-        if ($handled !== true) {
+        if ($report->handled !== true) {
             $currentSpan->setStatus(
                 SpanStatusCode::Error,
                 $throwable->getMessage(),

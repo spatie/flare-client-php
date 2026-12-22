@@ -8,6 +8,7 @@ use Spatie\FlareClient\Enums\CacheResult;
 use Spatie\FlareClient\Enums\OverriddenGrouping;
 use Spatie\FlareClient\Enums\RecorderType;
 use Spatie\FlareClient\Enums\SpanEventType;
+use Spatie\FlareClient\Enums\SpanStatusCode;
 use Spatie\FlareClient\Enums\SpanType;
 use Spatie\FlareClient\Enums\TransactionStatus;
 use Spatie\FlareClient\FlareConfig;
@@ -767,6 +768,49 @@ it('can report a handled error', function () {
     $flare->reportHandled($throwable);
 
     FakeApi::lastReport()->expectHandled();
+});
+
+it('keeps open spans running when reporting a handled exception', function () {
+    $flare = setupFlare(fn (FlareConfig $config) => $config->collectErrorsWithTraces(), alwaysSampleTraces: true);
+
+    $flare->tracer->startTrace();
+    $openSpan = $flare->tracer->startSpan('Open span');
+
+    $flare->report(new Exception('This is a test'), fn (ReportFactory $report) => $report->handled());
+
+    $nextSpan = $flare->tracer->startSpan('Next span');
+
+    expect($openSpan->end)->toBeNull();
+    expect($openSpan->status?->code)->not->toBe(SpanStatusCode::Error);
+    expect($nextSpan->parentSpanId)->toBe($openSpan->spanId);
+});
+
+it('keeps open spans running when an exception is filtered out', function () {
+    $flare = setupFlare(
+        fn (FlareConfig $config) => $config->filterExceptionsUsing(fn (Throwable $exception) => false),
+        alwaysSampleTraces: true,
+    );
+
+    $flare->tracer->startTrace();
+    $openSpan = $flare->tracer->startSpan('Open span');
+
+    $flare->report(new Exception('This is a test'));
+
+    expect($openSpan->end)->toBeNull();
+    expect($flare->tracer->currentSpan())->toBe($openSpan);
+});
+
+it('ends open spans when reporting an unhandled exception', function () {
+    $flare = setupFlare(alwaysSampleTraces: true);
+
+    $flare->tracer->startTrace();
+    $parentSpan = $flare->tracer->startSpan('Parent span');
+    $childSpan = $flare->tracer->startSpan('Child span');
+
+    $flare->report(new Exception('This is a test'));
+
+    expect($childSpan->end)->not->toBeNull();
+    expect($parentSpan->end)->not->toBeNull();
 });
 
 it('is possible to manually add spans and span events', function () {
