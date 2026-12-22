@@ -2,6 +2,24 @@
 
 All notable changes to `flare-client-php` will be documented in this file
 
+## 3.7.1 - 2026-12-22
+
+### Keep open spans running when reporting a handled or filtered exception (#128)
+
+Reporting a handled exception (with `reportHandled()`, or a report that middleware such as Laravel's `report()` helper marks as handled) ended every open span, even though the code kept running. Every span recorded after that got the wrong parent, for example Redis calls after a job ended up with `-` as their parent. Filtered exceptions ended the open spans in the same way.
+
+Handled and filtered exceptions now leave open spans running, and only an unhandled report ends them. The current span is marked as an error based on the final handled status of the report, after middleware has run. `Lifecycle::shutdown()` still ends everything, which also covers a filtered exception that crashes the process.
+
+Integrations that worked around this in their `gracefulSpanEnderClosure` keep working and can drop the workaround.
+
+Thanks @rubenvanassche.
+
+### What's Changed
+
+* Keep open spans running when reporting a handled or filtered exception by @rubenvanassche in https://github.com/spatie/flare-client-php/pull/128
+
+**Full Changelog**: https://github.com/spatie/flare-client-php/compare/3.7.0...3.7.1
+
 ## 3.7.0 - 2026-12-21
 
 Span attributes renamed to the current OpenTelemetry names, stricter `traceparent` handling, censoring in the request url, and fixes for failed jobs, string trimming, context lists and work after the root span.
